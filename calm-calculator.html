@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Mazda Calm Calculator — CX-5 vs CX-50 vs Competitors</title>
+
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+  :root{
+    --primary-blue:#1e3a8a;
+    --accent-blue:#3b82f6;
+    --bg:#f8fafc;
+    --panel:#ffffff;
+    --muted:#6b7280;
+    --card-radius:14px;
+    --shadow:0 8px 30px rgba(16,24,40,0.08);
+    --gauge-size:120px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    background: linear-gradient(135deg,var(--bg), #e6eefb);
+    font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+    color:#0f1724;
+    -webkit-font-smoothing:antialiased;
+    padding:28px;
+  }
+
+  /* Header */
+  header{
+    text-align:center;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:8px;
+    margin-bottom:18px;
+  }
+  .logo img{ height:54px; display:block; }
+  h1{ margin:0; color:var(--primary-blue); font-size:22px; font-weight:700;}
+  p.lead{ margin:0; color:var(--muted); max-width:760px; font-size:14px;}
+
+  /* Layout container */
+  .container{
+    max-width:1180px;
+    margin:0 auto;
+    background:var(--panel);
+    border-radius:var(--card-radius);
+    padding:20px;
+    box-shadow:var(--shadow);
+    border:1px solid rgba(16,24,40,0.04);
+  }
+
+  .top-grid{
+    display:grid;
+    grid-template-columns:320px 1fr;
+    gap:18px;
+    align-items:start;
+  }
+
+  /* Left inputs panel */
+  .panel{
+    background:linear-gradient(180deg,#ffffff,#fbfdff);
+    border-radius:12px;
+    padding:14px;
+    border:1px solid rgba(16,24,40,0.03);
+  }
+
+  label{ display:block; font-weight:700; color:var(--primary-blue); margin-bottom:6px; font-size:13px;}
+  .control{ margin-bottom:12px; }
+  input[type=range]{
+    width:100%; height:7px; background:#e6eefb; border-radius:999px; -webkit-appearance:none;
+  }
+  input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:18px;height:18px;border-radius:50%;background:var(--accent-blue); box-shadow:0 6px 20px rgba(59,130,246,0.18); cursor:pointer; border:3px solid #fff; }
+  select, input[type=number]{ width:100%; padding:8px 10px; border-radius:8px; border:1px solid rgba(16,24,40,0.06); background:#fff; font-weight:600; color:#0f1724;}
+
+  .value-row{ display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:6px; color:var(--muted); font-weight:700; }
+
+  .btn-row{ display:flex; gap:10px; margin-top:10px;}
+  button.primary{ background:var(--primary-blue); color:#fff; padding:9px 12px; border-radius:10px; border:0; font-weight:700; cursor:pointer; box-shadow:0 8px 22px rgba(30,58,138,0.12); }
+  button.ghost{ background:transparent; border:1px solid rgba(16,24,40,0.06); padding:9px 12px; border-radius:10px; color:var(--muted); cursor:pointer; font-weight:700;}
+
+  /* Center chart panel */
+  .chart-panel{ background:transparent; padding:6px; display:flex; flex-direction:column; gap:12px; }
+  .chart-top{ display:flex; justify-content:space-between; align-items:center; gap:12px;}
+  .chart-top h3{ margin:0; font-size:16px; color:var(--primary-blue);}
+  .chart-top .note{ color:var(--muted); font-size:13px;}
+
+  canvas{ width:100% !important; height:320px !important; background:#fff; border-radius:12px; padding:12px; box-shadow:var(--shadow); border:1px solid rgba(16,24,40,0.03); }
+
+  .summary-line{ font-weight:800; color:var(--primary-blue); font-size:15px; text-align:right; }
+
+  /* Gauges grid */
+  .gauges{
+    margin-top:16px;
+    display:grid;
+    grid-template-columns: repeat(4,1fr);
+    gap:14px;
+    align-items:center;
+  }
+  .gcard{ background:#fff; border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:10px; align-items:center; border:1px solid rgba(16,24,40,0.03); }
+  .gauge{
+    width:var(--gauge-size); height:var(--gauge-size);
+    border-radius:50%;
+    display:grid; place-items:center;
+    background: conic-gradient(var(--accent-blue) 0deg, rgba(0,0,0,0.04) 0deg);
+    position:relative;
+    transition: background 800ms cubic-bezier(.2,.9,.3,1);
+    box-shadow: 0 8px 22px rgba(59,130,246,0.06);
+  }
+  .gauge .inner{
+    width:84px; height:84px; border-radius:50%; background:var(--panel); display:flex; flex-direction:column; align-items:center; justify-content:center; border:6px solid #fff; box-shadow: 0 6px 14px rgba(16,24,40,0.04);
+  }
+  .gauge .score{ font-size:22px; font-weight:800; color:var(--primary-blue); }
+  .gcard .label{ font-weight:800; color:#0f1724; font-size:13px; }
+  .gcard .sub{ color:var(--muted); font-weight:700; font-size:12px; }
+
+  /* Responsive */
+  @media (max-width:1000px){
+    .top-grid{ grid-template-columns:1fr; }
+    .gauges{ grid-template-columns: repeat(2,1fr); }
+  }
+  @media (max-width:520px){
+    .gauges{ grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Calm Cost Calculator — CX-5 (New Gen)</h1>
+  <p class="lead">Interactive comparison: CX-5 (New Gen) vs CX-50 vs Competitor A & B. Adjust mileage, driving style, commute and fuel price to see costs and calm indexes update live.</p>
+</header>
+
+<div class="container">
+  <div class="top-grid">
+    <!-- LEFT: Inputs -->
+    <aside class="panel" aria-label="Inputs">
+      <div class="control">
+        <label for="mileage">Annual mileage</label>
+        <input id="mileage" type="range" min="5000" max="40000" step="500" value="15000">
+        <div class="value-row"><div id="mileageLabel">15,000 mi</div><div class="muted">5k–40k</div></div>
+      </div>
+
+      <div class="control">
+        <label for="style">Driving style</label>
+        <select id="style">
+          <option value="calm">Calm</option>
+          <option value="balanced" selected>Balanced</option>
+          <option value="high">High performance</option>
+        </select>
+      </div>
+
+      <div class="control">
+        <label for="commute">Commute type</label>
+        <select id="commute">
+          <option value="urban">Urban</option>
+          <option value="suburban" selected>Suburban</option>
+          <option value="rural">Rural</option>
+        </select>
+      </div>
+
+      <div class="control">
+        <label for="region">Region (auto fuel)</label>
+        <select id="region">
+          <option value="us" data-price="3.80">US Avg ($3.80/gal)</option>
+          <option value="west" data-price="4.15">West ($4.15)</option>
+          <option value="midwest" data-price="3.50">Midwest ($3.50)</option>
+          <option value="south" data-price="3.60">South ($3.60)</option>
+          <option value="ne" data-price="3.95">Northeast ($3.95)</option>
+        </select>
+      </div>
+
+      <div class="control">
+        <label for="fuel">Fuel price ($/gal)</label>
+        <input id="fuel" type="range" min="2.5" max="6.0" step="0.01" value="3.80">
+        <div class="value-row"><div id="fuelLabel">$3.80</div><div class="muted">2.5–6.0</div></div>
+      </div>
+
+      <div class="btn-row">
+        <button class="primary" id="recalc">Recalculate</button>
+        <button class="ghost" id="download">Download JSON</button>
+      </div>
+    </aside>
+
+    <!-- CENTER: Chart & Gauges -->
+    <main class="chart-panel">
+      <div class="chart-top">
+        <h3>5-Year Total Ownership Cost</h3>
+        <div class="note">Costs are simplified estimates for comparison. Adjust inputs to personalize results.</div>
+      </div>
+
+      <canvas id="costChart" aria-label="Cost comparison chart"></canvas>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+        <div style="font-weight:800; color:var(--primary-blue);">Focus: CX-5 (New Gen)</div>
+        <div class="summary-line" id="savingsLine">Total Calm Savings: —</div>
+      </div>
+
+    <!-- Calm Score Section -->
+	<h3 style="margin:20px 0 8px; color:var(--primary-blue); font weight:800; font-size:35px; text-align:center;">
+  Calm Score
+</h3>
+<div class="gauges" id="gaugesGrid" aria-hidden="false">
+        <!-- each gcard will be populated/manipulated by JS -->
+        <div class="gcard" data-model="CX-5 (New Gen)">
+          <div class="gauge" id="gauge-cx5">
+            <div class="inner"><div class="score" id="score-cx5">--</div></div>
+          </div>
+          <div class="label">CX-5 (New Gen)</div>
+          <div class="sub" id="cost-cx5">—</div>
+        </div>
+
+        <div class="gcard" data-model="CX-50">
+          <div class="gauge" id="gauge-cx50">
+            <div class="inner"><div class="score" id="score-cx50">--</div></div>
+          </div>
+          <div class="label">CX-50</div>
+          <div class="sub" id="cost-cx50">—</div>
+        </div>
+
+        <div class="gcard" data-model="Competitor A">
+          <div class="gauge" id="gauge-compa">
+            <div class="inner"><div class="score" id="score-compa">--</div></div>
+          </div>
+          <div class="label">Competitor A</div>
+          <div class="sub" id="cost-compa">—</div>
+        </div>
+
+        <div class="gcard" data-model="Competitor B">
+          <div class="gauge" id="gauge-compb">
+            <div class="inner"><div class="score" id="score-compb">--</div></div>
+          </div>
+          <div class="label">Competitor B</div>
+          <div class="sub" id="cost-compb">—</div>
+        </div>
+      </div>
+    </main>
+
+  </div> <!-- top-grid -->
+</div> <!-- container -->
+
+<script>
+/* ====== Model baseline data and balanced cost logic ====== */
+const MODELS = {
+  "CX-5 (New Gen)": { basePrice: 34500, baseMPG: 30, maintY:650, depr5:7000, calmProfile:{noise:94,ride:92,stress:93,safety:96} },
+  "CX-50":          { basePrice: 36500, baseMPG: 28, maintY:720, depr5:8200, calmProfile:{noise:90,ride:88,stress:88,safety:94} },
+  "Competitor A":   { basePrice: 37200, baseMPG: 26, maintY:760, depr5:8800, calmProfile:{noise:83,ride:80,stress:82,safety:91} },
+  "Competitor B":   { basePrice: 37900, baseMPG: 25, maintY:800, depr5:9400, calmProfile:{noise:80,ride:78,stress:79,safety:89} }
+};
+
+/* DOM refs */
+const mileage = document.getElementById('mileage');
+const mileageLabel = document.getElementById('mileageLabel');
+const styleSel = document.getElementById('style');
+const commuteSel = document.getElementById('commute');
+const regionSel = document.getElementById('region');
+const fuelRange = document.getElementById('fuel');
+const fuelLabel = document.getElementById('fuelLabel');
+const recalcBtn = document.getElementById('recalc');
+const downloadBtn = document.getElementById('download');
+const savingsLine = document.getElementById('savingsLine');
+
+/* Chart.js setup */
+const ctx = document.getElementById('costChart').getContext('2d');
+const labels = ['CX-5 (New Gen)','CX-50','Competitor A','Competitor B'];
+const barColors = ['rgba(30,58,138,0.95)','rgba(59,130,246,0.9)','rgba(148,163,184,0.9)','rgba(203,213,225,0.9)'];
+
+const costChart = new Chart(ctx,{
+  type:'bar',
+  data:{
+    labels:labels,
+    datasets:[{ label:'5-Year Total Cost', data:[0,0,0,0], backgroundColor:barColors, borderRadius:8 }]
+  },
+  options:{
+    responsive:true,
+    plugins:{ legend:{display:false}, tooltip:{callbacks:{ label:(ctx)=>'$'+Number(ctx.parsed.y).toLocaleString() }}},
+    scales:{
+      y:{ beginAtZero:false, ticks:{ callback: v => '$'+Number(v).toLocaleString() } }
+    }
+  }
+});
+
+/* Utility functions */
+function formatMoney(n){ return '$' + Number(n).toLocaleString(); }
+function clamp(v,min,max){ return Math.max(min, Math.min(max, v)); }
+
+/* Calculation routine:
+   - effectiveMPG influenced by style & commute & user
+   - fuelCost = (annualMi / MPG) * fuelPrice * 5
+   - maintenance = maintY *5 * factor
+   - depreciation as baseline +/- style
+   - insurance simplified
+   - total = basePrice + fuel + maintenance + depreciation + insurance + interest + calmTechAdj
+   Rebalanced so CX-5 remains ~5-10% lower than CX-50, not extreme.
+*/
+function calcForModel(key, inputs){
+  const m = MODELS[key];
+  const style = inputs.style; const commute = inputs.commute;
+  let styleMPG = style==='calm'? 2 : style==='balanced'? 0 : -3;
+  let commuteMPG = commute==='urban'? -2 : commute==='rural'? 1 : 0;
+  const effectiveMPG = Math.max(12, m.baseMPG + styleMPG + commuteMPG);
+
+  const fuelCost = (inputs.mileage / effectiveMPG) * inputs.fuelPrice * 5;
+
+  let maintFactor = 1 + (style==='high'?0.10:0) + (inputs.commute==='urban'?0.06:0);
+  const maintenance = m.maintY * 5 * maintFactor;
+
+  let depreciation = m.depr5 * (style==='high'?1.08:1);
+
+  let insurance = 1100 * 5 * (style==='high'?1.10:1);
+  if (m.calmProfile.safety >= 94) insurance *= 0.97;
+
+  const calmTechAdj = (m.calmProfile.noise > 90)? -200 : 0;
+  const interest = m.basePrice * 0.035 * 5 * 0.22;
+
+  // subtle model premium adjustments (keeps CX-5 advantaged but realistic)
+  let modelPremium = 1;
+  if (key==='CX-50') modelPremium = 1.055; // ~5.5% more expensive
+  if (key==='Competitor A') modelPremium = 1.09;
+  if (key==='Competitor B') modelPremium = 1.12;
+
+  const total = Math.round((m.basePrice * modelPremium) + fuelCost + maintenance + depreciation + insurance + interest + calmTechAdj);
+  return { model:key, total, fuelCost:Math.round(fuelCost),maintenance:Math.round(maintenance),depreciation:Math.round(depreciation),insurance:Math.round(insurance),metrics:{effectiveMPG} };
+}
+
+/* Calm Cost Index calculation:
+   - calmProfileAvg (0-100)
+   - costNormalized: lower cost -> higher score (0-100) relative to min/max among models
+   - combinedIndex = 0.6*calmAvg + 0.4*costNormalized
+*/
+function computeIndexes(results){
+  const totals = results.map(r=>r.total);
+  const minT = Math.min(...totals), maxT = Math.max(...totals);
+  results.forEach(r=>{
+    const base = MODELS[r.model].calmProfile;
+    const calmAvg = (base.noise + base.ride + base.stress + base.safety) / 4;
+    const costNorm = (maxT === minT) ? 100 : ((maxT - r.total) / (maxT - minT)) * 100; // higher better
+    const idx = Math.round(clamp(0.6*calmAvg + 0.4*costNorm, 0, 100));
+    r.calmIndex = idx;
+    r.calmAvg = Math.round(calmAvg);
+    r.costNormalized = Math.round(costNorm);
+  });
+  return results;
+}
+
+/* UI update: chart, gauges, texts */
+function renderAll(){
+  const inputs = {
+    mileage: Number(mileage.value),
+    style: styleSel.value,
+    commute: commuteSel.value,
+    fuelPrice: Number(fuelRange.value)
+  };
+
+  // compute for each model
+  const results = labels.map(key => calcForModel(key, inputs));
+  // update chart
+  costChart.data.datasets[0].data = results.map(r=>r.total);
+  costChart.update();
+
+  // compute indexes
+  computeIndexes(results);
+
+  // update gauges and cost labels
+  const mapping = {
+    'CX-5 (New Gen)': { gaugeId:'gauge-cx5', scoreId:'score-cx5', costId:'cost-cx5' },
+    'CX-50': { gaugeId:'gauge-cx50', scoreId:'score-cx50', costId:'cost-cx50' },
+    'Competitor A': { gaugeId:'gauge-compa', scoreId:'score-compa', costId:'cost-compa' },
+    'Competitor B': { gaugeId:'gauge-compb', scoreId:'score-compb', costId:'cost-compb' }
+  };
+
+  // find hero and next cheapest for savings text
+  const hero = results.find(r=> r.model==='CX-5 (New Gen)');
+  const others = results.filter(r=> r.model!=='CX-5 (New Gen)');
+  const nextCheapest = others.reduce((p,c)=> c.total < p.total ? c : p, others[0]);
+  const savings = nextCheapest ? (nextCheapest.total - hero.total) : 0;
+  savingsLine.textContent = `Total Calm Savings: ${savings >= 0 ? '+' + formatMoney(savings) : formatMoney(savings)} vs next cheapest`;
+
+  results.forEach(r=>{
+    const map = mapping[r.model];
+    // gauge fill degree: index -> degrees
+    const deg = Math.round((r.calmIndex / 100) * 360);
+    const gaugeEl = document.getElementById(map.gaugeId);
+    // color schemes by model
+    let color = 'rgba(59,130,246,0.95)'; // default blue
+    if (r.model==='CX-5 (New Gen)') color = 'rgba(30,58,138,0.95)';
+    if (r.model==='Competitor A') color = 'rgba(148,163,184,0.9)';
+    if (r.model==='Competitor B') color = 'rgba(203,213,225,0.9)';
+
+    // apply conic gradient with transition: primary color to muted
+    gaugeEl.style.background = `conic-gradient(${color} 0deg, ${color} ${deg}deg, rgba(0,0,0,0.04) ${deg}deg 360deg)`;
+
+    // write score inside
+    document.getElementById(map.scoreId).textContent = r.calmIndex;
+    // cost below gauge
+    document.getElementById(map.costId).textContent = formatMoney(r.total) + ' • MPG ' + r.metrics.effectiveMPG;
+  });
+
+  // store latest for download
+  latestResults = { inputs, results, timestamp: new Date().toISOString() };
+}
+
+/* Wire up inputs */
+mileage.addEventListener('input', ()=>{ mileageLabel.textContent = Number(mileage.value).toLocaleString() + ' mi'; renderAll(); });
+fuelRange.addEventListener('input', ()=>{ fuelLabel.textContent = '$' + Number(fuelRange.value).toFixed(2); renderAll(); });
+styleSel.addEventListener('change', renderAll);
+commuteSel.addEventListener('change', renderAll);
+regionSel.addEventListener('change', ()=>{
+  const p = parseFloat(regionSel.selectedOptions[0].dataset.price);
+  if (!isNaN(p)) { fuelRange.value = p.toFixed(2); fuelLabel.textContent = '$' + p.toFixed(2); }
+  renderAll();
+});
+recalcBtn.addEventListener('click', renderAll);
+
+let latestResults = null;
+downloadBtn.addEventListener('click', ()=>{
+  if (!latestResults) return alert('No results yet');
+  const blob = new Blob([JSON.stringify(latestResults,null,2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'calm-results.json'; a.click(); URL.revokeObjectURL(url);
+});
+
+/* init */
+(function init(){
+  // set region-based fuel on load
+  const p = parseFloat(regionSel.selectedOptions[0].dataset.price);
+  if (!isNaN(p)){ fuelRange.value = p.toFixed(2); fuelLabel.textContent = '$' + p.toFixed(2); }
+  mileageLabel.textContent = Number(mileage.value).toLocaleString() + ' mi';
+  renderAll();
+})();
+</script>
+</body>
+</html>
